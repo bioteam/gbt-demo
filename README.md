@@ -8,8 +8,9 @@ leukemia gene-expression dataset (full reference under [Data](#data)).
 
 Gradient boosted trees (GBT) make predictions by adding up results from many small decision
 trees. The trees are built one at a time in training. Each new tree is fitted to the errors
-that the trees before it make, and its output is scaled down by a learning
-rate ν before it is added. No single tree is a good classifier on its own; the
+of the model built so far, which is the start value plus all the earlier trees.
+Its output is scaled down by a learning rate ν before it is added, and it is
+never changed after that. No single tree is a good classifier on its own; the
 sum is.
 
 **Boosting** means combining many weak models, each contributng a partial finding, into one strong model. The name comes from the original question in
@@ -61,7 +62,7 @@ log-odds of AML.
 ### Prediction with one tree
 
 Each internal node is a split prediction where a given value from the test sample is 
-evaluated according to a simple formula for a gene and a gene-expression value
+evaluated according to a simple formula for  a gene and a gene-expression value
 for that gene.
 
 ![Test sample 51 dropped through tree 1](figures/tree_prediction.png)
@@ -99,13 +100,16 @@ independent samples. For each test sample it prints P(AML) next to the paper's
 own call, and it lists the genes the model relies on most. It has three models;
 the random-genes model is the one drawn in the figures above.
 
-| | Default model | Random-genes model (`--random-genes`) | Tuned model (`--tuned`) | The paper |
+| Metric | Default | Random-genes | Tuned | Paper |
 | --- | --- | --- | --- | --- |
-| Settings | 100 trees, depth 2, ν = 0.1, every gene available at each split | the same, but a random 84 genes (`max_features="sqrt"`) at each split, `random_state=203` | keep the 50 genes with the best signal-to-noise, then 300 depth-1 trees, ν = 0.05, a random 7 genes at each split | 50 genes by signal-to-noise, each casting a weighted vote |
-| Test errors | 3 / 34 (66, 67, 68) | 7 / 34, all AML called ALL | 2 / 34 in 12 of 20 seeds, 3 in 7, 4 in 1 | 2 / 34 if made to call every sample (66, 67) |
-| Test log-loss | 0.94 | 0.56 | 0.29 (mean over seeds) | — |
+| **Trees** | 100 trees, depth 2 | 100 trees, depth 2 | 300 trees, depth 1 | — |
+| **Learning rate ν** | 0.1 | 0.1 | 0.05 | — |
+| **Gene selection** | All genes | √N genes (84) | Prefilter 50, then √N (7) | 50 genes |
+| **Other** | — | Random seed 203 | Tuned on 5-fold CV | Weighted votes |
+| Test errors | 3 / 34 (66, 67, 68) | 7 / 34 (all AML→ALL) | 2–4 / 34 (by seed) | 2 / 34 (66, 67) |
+| Test log-loss | 0.94 | 0.56 | 0.29 | — |
 | Test ROC AUC | 0.914 | 0.993 | 0.993 | — |
-| Genes that affect the output | 1: Zyxin, in all 100 trees | 153 | 33 | 50 |
+| Active genes | 1 (Zyxin) | 153 | 33 | 50 |
 
 All three GBT models fit the 38 training samples correctly, so the test set is
 what tells them apart. The paper only calls a sample when its prediction
